@@ -17,30 +17,34 @@ L2_BYTES = 96 * 2**20    # L2 cache
 # --------------------------------------------------------------- Exercise 3
 def gemm_flops(m: int, n: int, k: int) -> int:
     """FLOPs of the matrix multiply C = torch.matmul(A, B), for A: [m, k] and B: [k, n]."""
-    raise NotImplementedError("Exercise 3: gemm_flops")
+    return 2 * m * n * k
 
 
 def gemm_bytes(m: int, n: int, k: int, itemsize: int = 2) -> int:
     """Minimum memory traffic of that GEMM: read A and B once, write C once."""
-    raise NotImplementedError("Exercise 3: gemm_bytes")
+    return itemsize * (m * k + k * n + m * n)
 
 
 def roofline_tflops(intensity: float, peak_tflops: float = PEAK_TFLOPS,
                     peak_gbps: float = PEAK_GBPS) -> float:
     """Roofline ceiling: highest TFLOP/s a kernel with `intensity` FLOPs/byte can reach."""
-    raise NotImplementedError("Exercise 3: roofline_tflops")
+    return min(peak_tflops, intensity * peak_gbps / 1e3)
 
 
 # --------------------------------------------------------------- Exercise 5
 def param_count(cfg: OlmoeConfig) -> int:
     """Total parameters: embedding, norms, attention, routers, experts, lm_head."""
-    raise NotImplementedError("Exercise 5: param_count")
+    H, E, I, V = cfg.hidden_size, cfg.n_experts, cfg.intermediate_size, cfg.vocab_size
+    per_layer = 4 * H * H + 4 * H + E * H + 3 * E * H * I
+    return cfg.n_layers * per_layer + 2 * V * H + H
 
 
 def active_params(cfg: OlmoeConfig) -> int:
     """Weights multiplied by one token in a forward pass: attention projections,
     router, top_k experts, and lm_head. (Norms are not matmuls; embedding is a lookup.)"""
-    raise NotImplementedError("Exercise 5: active_params")
+    H, E, I, V = cfg.hidden_size, cfg.n_experts, cfg.intermediate_size, cfg.vocab_size
+    per_layer = 4 * H * H + E * H + cfg.top_k * 3 * H * I
+    return cfg.n_layers * per_layer + H * V
 
 
 def flops_per_token(cfg: OlmoeConfig, seqlen: int, training: bool = False) -> int:
@@ -50,12 +54,13 @@ def flops_per_token(cfg: OlmoeConfig, seqlen: int, training: bool = False) -> in
     The second term is causal attention (4 * hidden_size FLOPs per pair, attending
     to seqlen / 2 positions on average).
     """
-    raise NotImplementedError("Exercise 5: flops_per_token")
+    forward = 2 * active_params(cfg) + 2 * cfg.n_layers * seqlen * cfg.hidden_size
+    return 3 * forward if training else forward
 
 
 def rows_per_expert(cfg: OlmoeConfig, tokens: int) -> float:
     """Average rows per expert GEMM for `tokens` tokens under perfectly balanced routing."""
-    raise NotImplementedError("Exercise 5: rows_per_expert")
+    return tokens * cfg.top_k / cfg.n_experts
 
 
 def forward_floor_ms(cfg: OlmoeConfig, tokens: int, seqlen: int) -> tuple[float, float]:
@@ -65,7 +70,9 @@ def forward_floor_ms(cfg: OlmoeConfig, tokens: int, seqlen: int) -> tuple[float,
         memory_ms   reading every bf16 weight once at PEAK_GBPS, excluding the
                     embedding table (which is only indexed).
     """
-    raise NotImplementedError("Exercise 5: forward_floor_ms")
+    compute = tokens * flops_per_token(cfg, seqlen) / (PEAK_TFLOPS * 1e12)
+    memory = 2 * (param_count(cfg) - cfg.vocab_size * cfg.hidden_size) / (PEAK_GBPS * 1e9)
+    return compute * 1e3, memory * 1e3
 
 
 def mfu(cfg: OlmoeConfig, seqlen: int, tokens_per_s: float, training: bool = True) -> float:
@@ -76,10 +83,10 @@ def mfu(cfg: OlmoeConfig, seqlen: int, tokens_per_s: float, training: bool = Tru
 # --------------------------------------------------------------- Exercise 9
 def state_bytes(cfg: OlmoeConfig, itemsize: int = 2) -> int:
     """Total bytes of static training state: weight, gradient, and AdamW's two moments."""
-    raise NotImplementedError("Exercise 9: state_bytes")
+    return 4 * itemsize * param_count(cfg)
 
 
 def optimizer_floor_ms(cfg: OlmoeConfig, itemsize: int = 2) -> float:
     """Lower bound (ms) on one AdamW step at PEAK_GBPS: reads weight, grad, m, v
     and writes weight, m, v (7 tensors per parameter)."""
-    raise NotImplementedError("Exercise 9: optimizer_floor_ms")
+    return 7 * itemsize * param_count(cfg) / (PEAK_GBPS * 1e9) * 1e3

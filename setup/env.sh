@@ -10,6 +10,8 @@ export COS568_ROOT="${COS568_ROOT:-/n/fs/cos568}"
 # ------------------------------------------------------------------------------
 export OLMOE_WEIGHTS="${OLMOE_WEIGHTS:-$COS568_ROOT/shared/weights/OLMoE-1B-7B-0924}"
 export COS568_HOME="${COS568_HOME:-$COS568_ROOT/users/$USER}"  # your course directory (hand-ins, 50 GB)
+export CHALLENGE_ENV_DIR="${CHALLENGE_ENV_DIR:-$COS568_HOME/envs/challenge}"
+export CHALLENGE_PKGS="${CHALLENGE_PKGS:-$COS568_HOME/challenge_pkgs}"
 
 _repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 _bin="$COS568_ROOT/shared/envs/cos568/bin"
@@ -21,3 +23,4 @@ export HF_HOME="/tmp/$USER/hf"
 export MPLCONFIGDIR="/tmp/$USER/matplotlib"
 export PYTHONPYCACHEPREFIX="/tmp/$USER/pycache"
 unset _repo _bin
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True

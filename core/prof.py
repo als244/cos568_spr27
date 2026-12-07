@@ -1,5 +1,4 @@
 """Profiling helpers: GPU timing, NVTX ranges, GPU utilization, memory over time."""
-import functools
 import statistics
 import threading
 import time
@@ -7,21 +6,25 @@ from contextlib import contextmanager
 
 import torch
 
+_CUDA_AVAILABLE: bool | None = None
 
-@functools.cache
+
 def _has_cuda() -> bool:
-    return torch.cuda.is_available()
+    global _CUDA_AVAILABLE
+    if _CUDA_AVAILABLE is None:
+        _CUDA_AVAILABLE = torch.cuda.is_available()
+    return _CUDA_AVAILABLE
 
 
 def _push(name: str):
-    """Open an NVTX range on this thread."""
-    if _has_cuda():
+    """Open an NVTX range on this thread (no-op inside torch.compile tracing)."""
+    if not torch.compiler.is_compiling() and _has_cuda():
         torch.cuda.nvtx.range_push(name)
 
 
 def _pop():
     """Close the NVTX range that this thread opened last."""
-    if _has_cuda():
+    if not torch.compiler.is_compiling() and _has_cuda():
         torch.cuda.nvtx.range_pop()
 
 
@@ -67,7 +70,17 @@ def cuda_time(fn, warmup: int = 3, iters: int = 10) -> list[float]:
     fn() enqueues, even if fn() returns before that work has finished, and
     cuda_time must not return until that work is done.
     """
-    raise NotImplementedError("Exercise 2: GPU timing")
+    for _ in range(warmup):
+        fn()
+    events = []
+    for _ in range(iters):
+        start, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+        start.record()
+        fn()
+        end.record()
+        events.append((start, end))
+    torch.cuda.synchronize()
+    return [s.elapsed_time(e) for s, e in events]
 
 
 class GpuMonitor:

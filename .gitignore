@@ -6,3 +6,4 @@ results/
 reports/
 slurm-*.out
 HANDIN_INFO
+SUBMIT_INFO
