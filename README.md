@@ -7,8 +7,8 @@ cluster (NVIDIA L40 GPUs).
 | # | Topic | GPUs | Handout |
 |---|-------|------|---------|
 | 1 | GPU measurement and profiling | 1 | [assignments/a1.md](assignments/a1.md) |
-| 2 | Training: memory optimization, data & expert parallelism, and coding-agent fine-tuning | 1–8 | _coming_ |
-| 3 | High-throughput inference and serving | 1–8 | _coming_ |
+| 2 | Training: memory optimization, data & expert parallelism, and coding-agent post-training | 1–4 | [assignments/a2.md](assignments/a2.md) |
+| 3 | Inference: High-throughput offline serving for efficient rollouts and evaluation | 1–4 | _coming_ |
 
 ## Start here
 
@@ -29,14 +29,16 @@ Every `make` target loads the shared course environment automatically. Never run
 
 ```text
 core/               shared systems library across all assignments (model-agnostic)
-  data.py           flat-token batches (Batch, Seqs)
-  train.py          training step and phase timing
+  data.py           flat-token batches (Batch, Seqs) and SFT packing
+  train.py          training step, phase timing, gradient accumulation, chunked CE loss
   prof.py           CUDA timing, NVTX ranges, GPU monitor
-models/olmoe/       OLMoE-1B-7B config, model, and HF checkpoint I/O
-a1/                 Assignment 1
-  roofline.py       analytical FLOP, byte, and roofline bounds
-  answers.md        your written answers
-  *.py, nsys.sh     measurement and profiling scripts
+  offload.py        CPU-offloaded AdamW optimizer (A2)
+  dist.py           DDP and bucketed ZeRO Stage-1 (A2)
+  ep.py             Expert Parallelism AllToAll dispatch/combine (A2)
+models/olmoe/       OLMoE-1B-7B config, model, recompute/compile/EP, and HF checkpoint I/O
+a1/                 Assignment 1 scripts, roofline module, and answers.md
+a2/                 Assignment 2 memory/scaling/Nsight/post-training scripts and answers.md
+eval/               4-benchmark coding-agent evaluation harness and HTML trace viewer (A2/A3)
 assignments/        the assignment handouts
 grade/              public tests (do not modify)
 setup/env.sh        course environment (loaded automatically by make)
