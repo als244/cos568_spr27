@@ -36,15 +36,34 @@ def main():
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    fig, ax = plt.subplots(figsize=(7, 4.5))
+    from matplotlib.ticker import FixedFormatter, FixedLocator, NullLocator
+
+    l2_mib = L2_BYTES / 2**20
+    fig, ax = plt.subplots(figsize=(7.2, 4.6))
     for name in OPS:
         pts = [r for r in rows if r["op"] == name]
-        ax.plot([r["mib"] for r in pts], [r["gbps"] for r in pts], "o-", ms=3, label=name)
-    ax.axhline(PEAK_GBPS, color="k", lw=1, ls="--", label="memory bandwidth")
-    ax.axvline(L2_BYTES / 2**20, color="gray", lw=1, ls=":", label="L2 cache size")
-    ax.set(xscale="log", xlabel="bytes moved (MiB)", ylabel="achieved GB/s")
-    ax.legend(fontsize=8)
-    ax.grid(True, which="both", alpha=0.3)
+        ax.plot([r["mib"] for r in pts], [r["gbps"] for r in pts], "o-", ms=3.2, lw=1.4, label=name)
+    ax.axhline(PEAK_GBPS, color="k", lw=1.3, ls="--", label=f"GDDR6 peak ({PEAK_GBPS:.0f} GB/s)")
+    ax.axvline(l2_mib, color="gray", lw=1.2, ls=":", label=f"L2 cache ({l2_mib:.0f} MiB)")
+    ax.set(xscale="log", xlabel="bytes moved (MiB)", ylabel="achieved GB/s",
+           title=f"Elementwise Bandwidth on an L40 ({PEAK_GBPS:.0f} GB/s GDDR6, {l2_mib:.0f} MiB L2)")
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.yaxis.set_minor_locator(NullLocator())
+    ax.grid(True, which="major", alpha=0.32, lw=0.75)
+
+    ax_r = ax.twinx()
+    ax_r.set_ylim(ax.get_ylim())
+    ax_r.yaxis.set_major_locator(FixedLocator([PEAK_GBPS]))
+    ax_r.yaxis.set_major_formatter(FixedFormatter([f"{PEAK_GBPS:.0f}"]))
+    ax_r.tick_params(axis="y", labelsize=9, colors="#111111", length=5)
+    for lbl in ax_r.get_yticklabels():
+        lbl.set_fontweight("bold")
+
+    ax.text(0.15, PEAK_GBPS + 110, f"GDDR6 peak: {PEAK_GBPS:.0f} GB/s",
+            fontsize=8.6, fontweight="bold", color="#111111")
+    ax.text(l2_mib * 1.15, ax.get_ylim()[1] * 0.87, f"{l2_mib:.0f} MiB L2",
+            fontsize=8.4, fontweight="bold", color="#555555")
+    ax.legend(fontsize=8, loc="upper left", framealpha=0.92)
     fig.tight_layout()
     save_plot(fig, "ops.png")
 
