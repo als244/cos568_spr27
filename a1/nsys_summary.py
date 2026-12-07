@@ -21,7 +21,7 @@ mean of the GPU's own counters over the projected time: how busy the cores
 bandwidth was in use, for reading and for writing.
 
 One row is not a range. "(backward)" is what is left of each step outside
-"forward", "optimizer" and the recomputations ("recompute.layers.*").
+"forward" and "optimizer".
 """
 import bisect
 import csv

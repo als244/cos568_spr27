@@ -13,8 +13,9 @@ from common import require_gpu
 import torch
 from tokenizers import Tokenizer
 
-from olmoe import load_model, make_seqs
-from olmoe.load import default_weights_path
+from core import make_seqs
+from models.olmoe import load_model
+from models.olmoe.load import default_weights_path
 
 
 @torch.no_grad()

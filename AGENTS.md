@@ -14,7 +14,7 @@ run any command, read and follow `/etc/agents.d/PRINCETON_CS_AGENTS.md`.
 - Keep jobs short and release GPUs when you are done. Other students share them.
 - Tensors are flat. Activations are `[T, D]` (T tokens of all sequences in the
   micro batch, concatenated; D the hidden size), never `[batch, seqlen, D]`.
-  Sequence boundaries travel in a `Seqs` (see `olmoe/data.py`).
+  Sequence boundaries travel in a `Seqs` (see `core/data.py`).
 - Say "global batch size" (sequences per optimizer step) or "micro batch
   size" (sequences per forward and backward pass), never just "batch size".
 - Do not edit `grade/` to make tests pass. Grading uses the staff's copy of

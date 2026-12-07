@@ -9,7 +9,7 @@ from common import require_gpu, save_plot, steady_ms, write_csv
 
 import torch
 import torch.nn.functional as F
-from perfmodel import L2_BYTES, PEAK_GBPS
+from roofline import L2_BYTES, PEAK_GBPS
 
 H = 2048
 OPS = {  # name: (function of two [rows, H] bf16 tensors, tensors read + tensors written)

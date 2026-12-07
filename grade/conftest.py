@@ -1,8 +1,8 @@
 """Test harness: point values, GPU and checkpoint markers, and a score summary.
 
-    @pytest.mark.points(5, "Coding 1")     point value and label, shown in the summary
-    @pytest.mark.gpu                        needs a CUDA device
-    @pytest.mark.weights                    needs the OLMoE checkpoint ($OLMOE_WEIGHTS)
+    @pytest.mark.points(5, "Exercise 2")   point value and label, shown in the summary
+    @pytest.mark.gpu                       needs a CUDA device
+    @pytest.mark.weights                   needs the OLMoE checkpoint ($OLMOE_WEIGHTS)
 """
 import gc
 import os
@@ -20,7 +20,7 @@ _score = defaultdict(lambda: [0, 0])  # label -> [earned, possible]
 
 
 def pytest_addoption(parser):
-    parser.addoption("--only", help='only run the tests with this label, such as "Coding 6" or "Experiment 3"')
+    parser.addoption("--only", help='only run the tests with this label, such as "Exercise 6"')
 
 
 def pytest_configure(config):
@@ -72,7 +72,7 @@ def pytest_terminal_summary(terminalreporter):
     write = terminalreporter.write_line
     terminalreporter.section("score")
     earned = possible = 0
-    kinds = ["Setup", "Coding", "Experiment"]
+    kinds = ["Setup", "Exercise"]
 
     def order(label):
         kind, _, number = label.partition(" ")

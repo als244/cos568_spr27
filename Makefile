@@ -3,8 +3,7 @@
 #
 #   make check          verify your setup on a GPU node
 #   make test           run the public tests and print your autograded score
-#   make test C=6       ... only Coding Exercise 6, with more detail about failures
-#   make test E=3       ... only the checks of Experiment 3
+#   make test E=6       ... only Exercise 6, with more detail about failures
 #   make gpu-shell      interactive shell on a GPU node (2 hours at most)
 #   make handin         hand in your work
 #
@@ -17,7 +16,7 @@ ENV   := source setup/env.sh &&
 # GPU work never runs on the login node: outside a Slurm job, targets go through srun.
 SRUN  := srun --partition=$(PARTITION) --gres=gpu:1 --cpus-per-task=8 --mem=48G
 RUN   := $(if $(SLURM_JOB_ID),,$(SRUN) --time=0:30:00)
-ONLY  := $(if $(C),Coding $(C),$(if $(E),Experiment $(E)))
+ONLY  := $(if $(E),Exercise $(E),$(if $(C),Exercise $(C)))
 
 .PHONY: check test gpu-shell handin
 

@@ -17,11 +17,10 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.nn.attention.varlen import varlen_attn
-from torch.utils.checkpoint import checkpoint
 
 from .config import OlmoeConfig
-from .data import Seqs
-from .prof import nvtx
+from core.data import Seqs
+from core.prof import nvtx
 
 
 class RMSNorm(nn.Module):
@@ -178,20 +177,18 @@ class Block(nn.Module):
         self.moe_norm = RMSNorm(cfg.hidden_size, cfg.norm_eps)
         self.moe = MoE(cfg, moe_impl)
 
-    def forward(self, x, seqs, rope):  # x: [T, D]
+    def forward(self, x, seqs, rope, layer_idx: int = 0):  # x: [T, D]
+        # Exercise 6: wrap attn_norm, attn, moe_norm, and moe with nvtx(f"layers.{layer_idx}.<name>")
         x = x + self.attn(self.attn_norm(x), seqs, rope)
         return x + self.moe(self.moe_norm(x))
 
 
 class Olmoe(nn.Module):
-    """The whole model. With recompute=True, a training step keeps only the input
-    of each layer and recomputes the layer's activations during backward."""
+    """The whole OLMoE model."""
 
-    def __init__(self, cfg: OlmoeConfig, dtype=torch.bfloat16, recompute: bool = False,
-                 moe_impl: str = "grouped"):
+    def __init__(self, cfg: OlmoeConfig, dtype=torch.bfloat16, moe_impl: str = "grouped"):
         super().__init__()
         self.cfg = cfg
-        self.recompute = recompute
         to = lambda m: m.to(dtype)  # cast each piece as it is built, so fp32 copies never pile up
         self.embed = to(nn.Embedding(cfg.vocab_size, cfg.hidden_size))
         self.layers = nn.ModuleList(to(Block(cfg, moe_impl)) for _ in range(cfg.n_layers))
@@ -201,15 +198,11 @@ class Olmoe(nn.Module):
     def forward(self, tokens, seqs: Seqs):
         """tokens: [T] token ids, all sequences concatenated. seqs: where each sequence is.
         Returns logits [T, vocab]: for every token, the prediction of the token after it."""
+        # Exercise 6: wrap embed, each layer ("layers.{i}"), norm, and lm_head with nvtx(...)
         x = self.embed(tokens)  # [T, D]
         rope = rope_tables(self.cfg, seqs, tokens.shape[0], x.dtype)
-        for layer in self.layers:
-            if self.recompute and torch.is_grad_enabled():
-                # Activation recomputation: keep only this layer's input, and
-                # run its forward again during backward to rebuild the activations.
-                raise NotImplementedError("Coding Exercise 5: activation recomputation")
-            else:
-                x = layer(x, seqs, rope)
+        for i, layer in enumerate(self.layers):
+            x = layer(x, seqs, rope, layer_idx=i)
         return self.lm_head(self.norm(x))
 
     @torch.no_grad()
@@ -225,7 +218,7 @@ class Olmoe(nn.Module):
 
 def build_model(cfg: OlmoeConfig, device="cuda", dtype=torch.bfloat16, init=True, **kw) -> Olmoe:
     """Create an Olmoe on `device`. init=False skips the random init (load.py fills the weights).
-    Extra keyword arguments (recompute, moe_impl) go to Olmoe."""
+    Extra keyword arguments (moe_impl) go to Olmoe."""
     with torch.device(device):
         model = Olmoe(cfg, dtype=dtype, **kw)
     if init:

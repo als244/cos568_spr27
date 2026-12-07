@@ -12,7 +12,7 @@ from common import require_gpu, write_csv
 
 import torch
 
-from olmoe.prof import GpuMonitor, warm_up
+from core.prof import GpuMonitor, warm_up
 
 BF16 = dict(device="cuda", dtype=torch.bfloat16)
 

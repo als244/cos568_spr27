@@ -15,17 +15,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Per assignment: the files the staff grade, and the generated files that must come along.
 GRADED = {
-    "1": ["olmoe/prof.py", "olmoe/train.py", "olmoe/model.py", "a1/perfmodel.py", "a1/answers.md"],
+    "1": ["core/prof.py", "models/olmoe/model.py", "core/train.py", "a1/roofline.py", "a1/answers.md"],
 }
 REQUIRED = {
     "1": [f"results/a1/{f}" for f in (
               "gemm.csv", "roofline.png", "gemm_sustained.csv", "ops.csv", "ops.png", "regimes.csv",
               "fwd_small_ranges.csv", "fwd_large_ranges.csv", "fwd_small_naive_ranges.csv",
-              "micro_batches.csv", "micro_batches.png", "stages.csv", "stages_rc.csv",
-              "train_ranges.csv", "train_rc_ranges.csv", "train_naive_ranges.csv", "sweep.csv")]
+              "stages.csv", "train_ranges.csv", "train_naive_ranges.csv",
+              "routing.csv", "routing.png")]
          + [f"reports/a1/{f}" for f in (
               "fwd_small.nsys-rep", "fwd_large.nsys-rep", "fwd_small_naive.nsys-rep",
-              "train.nsys-rep", "train_rc.nsys-rep", "train_naive.nsys-rep", "train.pickle", "train_rc.pickle")],
+              "train.nsys-rep", "train_naive.nsys-rep", "train.pickle")],
 }
 EXTRA = {"1": ["results/a1/*.csv", "results/a1/*.png", "reports/a1/*.nsys-rep", "reports/a1/*.pickle"]}
 MAX_MB = 500
@@ -50,7 +50,7 @@ def main(a: str):
             sys.exit(1)
 
     git = lambda *args: subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    files = {Path(f) for f in git("ls-files").split() if (ROOT / f).is_file()}  # your code, without caches
+    files = {Path(f) for f in git("ls-files").split() if (ROOT / f).is_file()}
     for pattern in EXTRA[a]:
         files |= {p.relative_to(ROOT) for p in ROOT.glob(pattern)}
     files |= {Path(f) for f in GRADED[a] if (ROOT / f).exists()}

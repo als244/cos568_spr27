@@ -1,4 +1,4 @@
-"""Experiment 2: measure matrix multiplies and place them on the L40 roofline.
+"""Exercise 4: measure matrix multiplies and place them on the L40 roofline.
 
     python a1/bench_gemm.py        # writes results/a1/gemm.csv, roofline.png, gemm_sustained.csv
 
@@ -12,9 +12,9 @@ from common import require_gpu, save_plot, steady_ms, write_csv
 
 import torch
 
-from olmoe.config import OLMOE_1B_7B as cfg
-from olmoe.prof import GpuMonitor, cuda_time, median
-from perfmodel import PEAK_GBPS, PEAK_TFLOPS, gemm_bytes, gemm_flops, roofline_tflops
+from models.olmoe.config import OLMOE_1B_7B as cfg
+from core.prof import GpuMonitor, cuda_time, median
+from roofline import PEAK_GBPS, PEAK_TFLOPS, gemm_bytes, gemm_flops, roofline_tflops
 
 H, I, V = cfg.hidden_size, cfg.intermediate_size, cfg.vocab_size
 SHAPES = {  # name: (n, k)

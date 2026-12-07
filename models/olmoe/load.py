@@ -63,7 +63,7 @@ def hf_to_ours(name: str, n_layers: int):
 
 def load_model(path=None, n_layers=None, device="cuda", dtype=torch.bfloat16, **kw) -> Olmoe:
     """Load a HF-format OLMoE checkpoint, optionally keeping only the first n_layers.
-    Extra keyword arguments (recompute, moe_impl) go to Olmoe."""
+    Extra keyword arguments (moe_impl) go to Olmoe."""
     path = Path(path) if path else default_weights_path()
     cfg = OlmoeConfig.from_hf(path)
     if n_layers is not None:

@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))  # make `import olmoe` work however the script is started
+sys.path.insert(0, str(ROOT))  # make `import core` work however the script is started
 RESULTS = ROOT / "results" / "a1"
 REPORTS = ROOT / "reports" / "a1"
 
@@ -44,7 +44,7 @@ def save_plot(fig, name: str):
 def steady_ms(fn) -> float:
     """Median GPU time (ms) of fn() in steady state: after a warm-up, and over
     enough calls to fill about 200 ms (at least 5, at most 2000)."""
-    from olmoe.prof import cuda_time, median, warm_up
+    from core.prof import cuda_time, median, warm_up
     warm_up(fn)
     once = median(cuda_time(fn, warmup=0, iters=5))
     return median(cuda_time(fn, warmup=0, iters=min(2000, max(5, int(200 / once)))))

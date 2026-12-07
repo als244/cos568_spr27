@@ -13,17 +13,10 @@ def _has_cuda() -> bool:
     return torch.cuda.is_available()
 
 
-def in_backward() -> bool:
-    """True while autograd is running a backward pass on this thread. A module
-    whose forward runs then is being recomputed (see Olmoe.forward)."""
-    return torch._C._current_graph_task_id() != -1
-
-
 def _push(name: str):
     """Open an NVTX range on this thread."""
     if _has_cuda():
-        # A range opened during a backward pass belongs to a recomputation; say so in its name.
-        torch.cuda.nvtx.range_push(f"recompute.{name}" if in_backward() else name)
+        torch.cuda.nvtx.range_push(name)
 
 
 def _pop():
@@ -66,27 +59,6 @@ def warm_up(fn, seconds: float = 0.1, calls: int = 2):
         done += 1
 
 
-def heat_up(celsius: int = 60, seconds: float = 60.0) -> float:
-    """Keep the GPU busy with a large GEMM until its chip is at `celsius`
-    degrees, for `seconds` at most. Returns how long that took, in seconds.
-
-    A warm-up is not all that separates a measurement from a long run. An L40
-    may draw 300 W, and a hot chip reaches that limit at a lower clock than a
-    cool one: a compute-bound step takes 6 to 9% longer at 70 degrees than on
-    a chip that has just started, at 40. Times that are to be compared should
-    come from chips at a similar temperature, so a1/sweep.py calls this before
-    every configuration. On a chip that is warm already it returns at once.
-    """
-    start = time.perf_counter()
-    if torch.cuda.temperature() < celsius:
-        a = torch.randn(8192, 8192, device="cuda", dtype=torch.bfloat16)
-        while torch.cuda.temperature() < celsius and time.perf_counter() - start < seconds:
-            for _ in range(10):
-                torch.matmul(a, a)
-            torch.cuda.synchronize()
-    return time.perf_counter() - start
-
-
 def cuda_time(fn, warmup: int = 3, iters: int = 10) -> list[float]:
     """Run fn() `warmup` times untimed, then `iters` times timed.
 
@@ -95,19 +67,7 @@ def cuda_time(fn, warmup: int = 3, iters: int = 10) -> list[float]:
     fn() enqueues, even if fn() returns before that work has finished, and
     cuda_time must not return until that work is done.
     """
-    raise NotImplementedError("Coding Exercise 1: GPU timing")
-
-
-def annotate(model: torch.nn.Module, depth: int = 3):
-    """Give submodules NVTX ranges named by their path, such as "layers.3.moe".
-
-    Annotate every submodule whose path has at most `depth` dot-separated
-    components ("layers.3.moe" has 3). Do not annotate the root module.
-    Open each range with _push(name) just before the submodule's forward and
-    close it with _pop() just after, even if that forward raises an exception.
-    Return the hook handles, so the caller can undo everything with h.remove().
-    """
-    raise NotImplementedError("Coding Exercise 4: NVTX annotation")
+    raise NotImplementedError("Exercise 2: GPU timing")
 
 
 class GpuMonitor:
@@ -151,9 +111,7 @@ def memory_timeline(fn):
     """Run fn() and return how the allocated GPU memory moved while it ran.
 
     Returns (ms, gib): two lists with one entry per allocation or free, the
-    CPU time since fn() started and the memory allocated from then on. This is
-    PyTorch's own record of its allocator, the one behind memory_snapshot
-    below, reduced to a single curve.
+    CPU time since fn() started and the memory allocated from then on.
     """
     torch.cuda.synchronize()
     allocated = torch.cuda.memory_allocated()
