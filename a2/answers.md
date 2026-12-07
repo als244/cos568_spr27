@@ -15,7 +15,7 @@ Leaderboard Handle (optional, for the Optional Leaderboard Challenges — public
 
 _(your answer)_
 
-**(b)** *Micro-batch sizing, activation recomputation, and `torch.compile(dynamic=True)` speedup & memory savings (`results/a2/recompute.csv`).*
+**(b)** *Micro-batch sizing, measured activation-recomputation overhead `(T_ckpt − T_no_ckpt) / T_ckpt` & crossover, `torch.compile(dynamic=True)` speedup & VRAM savings (`results/a2/recompute.csv`), and selective AC / compiler min-cut options (`CheckpointPolicy`, `activation_memory_budget`, partial layer checkpointing).*
 
 _(your answer)_
 
@@ -79,15 +79,15 @@ _(your answer)_
 
 _(your answer)_
 
-**(c)** *Nsight `CUDA HW` compute-vs-stall breakdown (`reports/a2/offload.nsys-rep`, `dp_zero1.nsys-rep`, `ep4.nsys-rep`):*
+**(c)** *Nsight `CUDA HW` 3-way step breakdown — essential compute vs. redundant recomputation vs. exposed stalls (`reports/a2/offload.nsys-rep`, `dp_zero1.nsys-rep`, `ep4.nsys-rep`):*
 
-| Trace (`16L`, `mb=8192`, `gtok=65536`) | Est. GPU Compute (%) | Est. Exposed Stall / Comm (%) | Primary Bottleneck |
-|---|---:|---:|---|
-| `offload.nsys-rep` (1 GPU) | | | |
-| `dp_zero1.nsys-rep` (4 GPUs) | | | |
-| `ep4.nsys-rep` (4 GPUs) | | | |
+| Trace (`16L`, `mb=8192`, `gtok=65536`) | Est. Essential Compute (%) | Est. Recompute (%) | Est. Exposed Stall / Comm (%) | Primary Bottleneck |
+|---|---:|---:|---:|---|
+| `offload.nsys-rep` (1 GPU) | | | | |
+| `dp_zero1.nsys-rep` (4 GPUs) | | | | |
+| `ep4.nsys-rep` (4 GPUs) | | | | |
 
-*Explain how a production trainer hides or eliminates each stall, and when EP beats DP + ZeRO-1 (NVLink vs. PCIe, expert count, `global_batch_tokens`):*
+*Explain how a production trainer hides or eliminates each stall, how selective/partial AC trades `dp_zero1`'s unused VRAM headroom back for throughput, and when EP beats DP + ZeRO-1 (NVLink vs. PCIe, expert count, `global_batch_tokens`):*
 
 _(your answer)_
 
